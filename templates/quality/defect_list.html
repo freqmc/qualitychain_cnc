@@ -1,0 +1,34 @@
+{% extends "quality/base.html" %}
+{% load static %}
+{% block document_title %}Дефекты{% endblock %}{% block breadcrumb %}Дефекты{% endblock %}{% block page_title %}Реестр дефектов{% endblock %}
+{% block page_subtitle %}Все зарегистрированные отклонения, их критичность и принадлежность к партиям.{% endblock %}
+{% block page_actions %}{% if perms.quality.add_defect %}{% if perms.quality.add_defect %}<a class="button button--primary" href="{% url 'quality:defect-create' %}"><span>＋</span> Добавить дефект</a>{% endif %}{% endif %}{% endblock %}
+{% block content %}
+<section class="list-toolbar"><form class="search-form search-form--wide" method="get"><span class="search-icon">⌕</span><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Поиск по описанию, поставщику или компоненту"><select name="criticality"><option value="">Любая критичность</option><option value="low" {% if request.GET.criticality == 'low' %}selected{% endif %}>Низкая</option><option value="medium" {% if request.GET.criticality == 'medium' %}selected{% endif %}>Средняя</option><option value="high" {% if request.GET.criticality == 'high' %}selected{% endif %}>Высокая</option></select><button class="button button--secondary">Применить</button>{% if request.GET.q or request.GET.criticality %}<a class="clear-filter" href="{% url 'quality:defect-list' %}">Сбросить</a>{% endif %}</form><span class="results-count">Найдено: <b>{{ page_obj.paginator.count }}</b></span></section>
+<section class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>ДАТА</th><th>ПАРТИЯ / КОМПОНЕНТ</th><th>ПОСТАВЩИК</th><th>ТИП ДЕФЕКТА</th><th>КРИТИЧНОСТЬ</th><th>ОПИСАНИЕ</th></tr></thead><tbody>
+{% for d in defects %}<tr class="clickable-row" data-href="{% url 'quality:defect-detail' d.pk %}" tabindex="0" role="link" aria-label="Открыть дефект №{{ d.pk }}"><td class="mono">{{ d.detected_at|date:"d.m.Y H:i" }}</td><td><b class="mono">#{{ d.batch_id }}</b><small class="cell-sub">{{ d.batch.component.name }}</small></td><td>{{ d.batch.supplier.name }}</td><td>{{ d.get_defect_type_display }}</td><td><span class="severity-tag severity-tag--{{ d.criticality }}">{{ d.get_criticality_display }}</span></td><td class="description-cell">{{ d.description|default:"Без описания"|truncatechars:90 }}</td></tr>
+{% empty %}<tr><td colspan="6"><div class="empty-state"><span>✓</span><b>Дефектов пока нет</b><p>Зарегистрированные отклонения будут отображаться в этом разделе.</p>{% if perms.quality.add_defect %}<a class="button button--primary" href="{% url 'quality:defect-create' %}">Зарегистрировать дефект</a>{% endif %}</div></td></tr>{% endfor %}
+</tbody></table></div></section>{% include "quality/pagination.html" %}
+{% endblock %}
+{% block extra_scripts %}
+<script>
+(() => {
+  document.querySelectorAll('.clickable-row[data-href]').forEach((row) => {
+    const openDetails = () => {
+      const url = row.getAttribute('data-href');
+      if (url) window.location.assign(url);
+    };
+    row.addEventListener('click', (event) => {
+      if (event.target.closest('a, button, input, select, textarea')) return;
+      openDetails();
+    });
+    row.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openDetails();
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

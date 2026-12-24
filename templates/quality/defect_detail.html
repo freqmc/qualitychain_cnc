@@ -1,0 +1,23 @@
+{% extends "quality/base.html" %}
+{% block document_title %}Дефект №{{ defect.pk }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'quality:defect-list' %}">Дефекты</a><span class="breadcrumb-sep">/</span>Карточка дефекта{% endblock %}
+{% block page_title %}Карточка дефекта №{{ defect.pk }}{% endblock %}
+{% block page_subtitle %}Подробная информация о зарегистрированном отклонении.{% endblock %}
+{% block page_actions %}<a class="button button--secondary" href="{% url 'quality:defect-list' %}">← К реестру дефектов</a>{% endblock %}
+{% block content %}
+<section class="defect-detail-layout">
+  <article class="panel defect-detail-card">
+    <div class="defect-detail-card__top"><div><span class="eyebrow__line"></span><span class="defect-detail-kicker">СВЕДЕНИЯ О ДЕФЕКТЕ</span><h2>{{ defect.get_defect_type_display }}</h2></div><span class="severity-tag severity-tag--{{ defect.criticality }}">{{ defect.get_criticality_display }} уровень</span></div>
+    <dl class="defect-detail-grid">
+      <div><dt>Дата обнаружения</dt><dd>{{ defect.detected_at|date:"d.m.Y H:i" }}</dd></div>
+      <div><dt>Партия</dt><dd>#{{ defect.batch_id }}</dd></div>
+      <div><dt>Компонент</dt><dd>{{ defect.batch.component.name }}</dd></div>
+      <div><dt>Поставщик</dt><dd>{{ defect.batch.supplier.name }}</dd></div>
+      <div><dt>Тип дефекта</dt><dd>{{ defect.get_defect_type_display }}</dd></div>
+      <div><dt>Критичность</dt><dd>{{ defect.get_criticality_display }}</dd></div>
+    </dl>
+    <div class="defect-detail-description"><h3>Описание</h3><p>{{ defect.description|default:"Описание не указано."|linebreaksbr }}</p></div>
+  </article>
+  <aside class="panel defect-photo-card"><h3>Фотография дефекта</h3>{% if defect.photo %}<a href="{{ defect.photo.url }}" target="_blank" rel="noopener"><img src="{{ defect.photo.url }}" alt="Фотография дефекта №{{ defect.pk }}"></a><a class="table-link defect-photo-open" href="{{ defect.photo.url }}" target="_blank" rel="noopener">Открыть оригинал →</a>{% else %}<div class="defect-photo-empty"><span>▧</span><b>Фотография не прикреплена</b><p>Для этой записи изображение не загружалось.</p></div>{% endif %}</aside>
+</section>
+{% endblock %}

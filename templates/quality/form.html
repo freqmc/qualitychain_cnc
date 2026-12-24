@@ -1,0 +1,11 @@
+{% extends "quality/base.html" %}
+{% block document_title %}{{ view.model|default:'Новая запись' }}{% endblock %}{% block breadcrumb %}Новая запись{% endblock %}
+{% block page_title %}{% if form.instance.pk %}Редактирование записи{% else %}Создание записи{% endif %}{% endblock %}
+{% block page_subtitle %}Заполните поля формы. Обязательные поля отмечены звёздочкой.{% endblock %}
+{% block content %}
+<div class="form-layout"><section class="panel form-panel"><form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+{% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form %}<div class="form-field {% if field.errors %}form-field--error{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>{% endfor %}
+<div class="form-actions"><a class="button button--secondary" href="javascript:history.back()">Отмена</a><button class="button button--primary" type="submit">Сохранить запись <span>→</span></button></div>
+</form></section><aside class="form-aside"><div class="aside-icon">i</div><h3>Перед сохранением</h3><p>Проверьте корректность введённых данных. Они будут использоваться в расчёте показателей качества и аналитике поставок.</p><div class="aside-note"><b>Подсказка</b><span>Для точной аналитики указывайте фактическое количество компонентов и дефектных единиц.</span></div></aside></div>
+{% endblock %}

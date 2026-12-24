@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>{% block document_title %}{{ title|default:'Рабочее пространство' }}{% endblock %} — QualityChain CNC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'quality/styles.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{% url 'quality:dashboard' %}"><span class="brand__mark"><svg viewBox="0 0 32 32"><path d="M5 8.5 16 3l11 5.5v15L16 29 5 23.5z"/><path d="m5.5 8.8 10.5 5.5 10.5-5.5M16 14.3V28"/></svg></span><span class="brand__name">QualityChain <b>CNC</b></span></a>
+    <div class="sidebar__section-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+    <nav class="nav">
+      <a class="nav__item {% if request.resolver_match.url_name == 'dashboard' %}nav__item--active{% endif %}" href="{% url 'quality:dashboard' %}"><span class="nav-icon">▦</span>Дашборд</a>
+      <a class="nav__item {% if 'supplier' in request.resolver_match.url_name %}nav__item--active{% endif %}" href="{% url 'quality:supplier-list' %}"><span class="nav-icon">▤</span>Поставщики</a>
+      <a class="nav__item {% if 'batch' in request.resolver_match.url_name %}nav__item--active{% endif %}" href="{% url 'quality:batch-list' %}"><span class="nav-icon">⬡</span>Партии</a>
+      <a class="nav__item {% if 'defect' in request.resolver_match.url_name %}nav__item--active{% endif %}" href="{% url 'quality:defect-list' %}"><span class="nav-icon">⚠</span>Дефекты</a>
+      {% if perms.quality.add_batch %}<a class="nav__item {% if 'import' in request.resolver_match.url_name %}nav__item--active{% endif %}" href="{% url 'quality:import-csv' %}"><span class="nav-icon">⇧</span>Импорт данных</a>{% endif %}
+    </nav>
+    <div class="sidebar__section-label sidebar__section-label--second">СИСТЕМА</div>
+    {% if request.user.is_staff or request.user.is_superuser %}<nav class="nav"><a class="nav__item" href="/admin/"><span class="nav-icon">⚙</span>Администрирование</a></nav>{% endif %}
+    <div class="sidebar__bottom">
+      <div class="sidebar__status"><span class="status-dot"></span>Рабочее пространство</div>
+      <div class="user-card"><span class="avatar">{{ request.user.username|slice:":1"|upper }}</span><span class="user-card__meta"><strong>{{ request.user.get_username }}</strong><small>{% if request.user.is_superuser or request.user.is_staff %}Администратор{% elif perms.quality.add_batch or perms.quality.add_supplier or perms.quality.add_defect %}Контролёр ОТК{% else %}Оператор{% endif %} · <form method="post" action="{% url 'logout' %}" class="logout-inline">{% csrf_token %}<button type="submit">Выйти из системы</button></form></small></span></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="topbar__left"><button class="icon-button mobile-menu" id="menuToggle" type="button" aria-label="Меню">☰</button><div class="breadcrumb"><span>QualityChain CNC</span><span class="breadcrumb-sep">/</span><strong>{% block breadcrumb %}Рабочее пространство{% endblock %}</strong></div></div><div class="topbar__actions"><span class="topbar__date">{% now "d.m.Y" %}</span><span class="topbar__avatar">{{ request.user.username|slice:":1"|upper }}</span></div></header>
+    <div class="content">
+      <section class="page-heading"><div><div class="eyebrow"><span class="eyebrow__line"></span>QUALITYCHAIN CNC / ОПЕРАЦИИ</div><h1>{% block page_title %}Рабочее пространство{% endblock %}</h1><p class="page-heading__subtitle">{% block page_subtitle %}Управление поставками и контроль качества компонентов.{% endblock %}</p></div><div class="page-heading__actions">{% block page_actions %}{% endblock %}</div></section>
+      {% if messages %}<div class="message-stack">{% for message in messages %}<div class="message message--{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+      <footer class="footer"><span>© {% now "Y" %} QualityChain CNC</span><span>Система управления качеством поставок</span><span class="footer__env"><i></i>Рабочий контур</span></footer>
+    </div>
+  </main>
+</div>
+<script>
+(() => { const menu=document.getElementById('menuToggle'), side=document.getElementById('sidebar'); if(menu&&side){menu.addEventListener('click',()=>side.classList.toggle('is-visible'));document.addEventListener('click',e=>{if(window.innerWidth<=640&&!side.contains(e.target)&&!menu.contains(e.target))side.classList.remove('is-visible')})} })();
+</script>
+{% block extra_scripts %}{% endblock %}
+</body></html>

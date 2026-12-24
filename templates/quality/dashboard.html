@@ -1,0 +1,184 @@
+<!doctype html>
+{% load static %}
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fafafa">
+  <title>QualityChain CNC — Контроль качества</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'quality/styles.css' %}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{% url 'quality:dashboard' %}" aria-label="QualityChain CNC — главная">
+        <span class="brand__mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5 16 3l11 5.5v15L16 29 5 23.5z"/><path d="m5.5 8.8 10.5 5.5 10.5-5.5M16 14.3V28"/></svg></span>
+        <span class="brand__name">QualityChain <b>CNC</b></span>
+      </a>
+
+      <div class="sidebar__section-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav class="nav" aria-label="Основная навигация">
+        <a class="nav__item nav__item--active" href="{% url 'quality:dashboard' %}" data-page="dashboard">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Дашборд
+        </a>
+        <a class="nav__item" href="{% url 'quality:supplier-list' %}" data-page="suppliers"><svg viewBox="0 0 24 24"><path d="M3 20.5h18M5 20V8l7-4 7 4v12M9 20v-5h6v5M8 9.5h.01M12 9.5h.01M16 9.5h.01"/></svg>Поставщики</a>
+        <a class="nav__item" href="{% url 'quality:batch-list' %}" data-page="batches"><svg viewBox="0 0 24 24"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9zM3.8 7.7 12 12l8.2-4.3M12 12v9"/></svg>Партии</a>
+        <a class="nav__item" href="{% url 'quality:defect-list' %}" data-page="defects"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3zM12 9v4.5M12 17h.01"/></svg>Дефекты <span class="nav__count">{{ kpis.defects_count }}</span></a>
+        {% if perms.quality.add_batch %}<a class="nav__item" href="{% url 'quality:import-csv' %}" data-page="import"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M4 15v5h16v-5"/></svg>Импорт</a>{% endif %}
+      </nav>
+
+      <div class="sidebar__section-label sidebar__section-label--second">СИСТЕМА</div>
+      {% if request.user.is_staff or request.user.is_superuser %}<nav class="nav" aria-label="Системная навигация">
+        <a class="nav__item" href="/admin/" data-page="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.9z"/></svg>Настройки</a>
+      </nav>{% endif %}
+
+      <div class="sidebar__bottom">
+        <div class="sidebar__status"><span class="status-dot"></span>Все системы работают</div>
+        <div class="user-card" id="userMenu">
+          <span class="avatar">АК</span>
+          <span class="user-card__meta"><strong>{{ request.user.get_username }}</strong><small><form method="post" action="{% url 'logout' %}" class="logout-inline">{% csrf_token %}<button type="submit">Выйти</button></form></small></span>
+          <svg class="user-card__more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" id="dashboard">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="icon-button mobile-menu" id="menuToggle" aria-label="Открыть меню"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+          <div class="breadcrumb"><span>Рабочее пространство</span><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg><strong>Дашборд</strong></div>
+        </div>
+        <div class="topbar__actions">
+          <span class="topbar__date"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3.5 9.5h17"/></svg>{% now "j E Y" %}</span>
+          <button class="icon-button notification-button" id="notifications" aria-label="Уведомления"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button>
+          <button class="topbar__avatar" aria-label="Профиль">АК</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow__line"></span>ОБЗОР ПРОИЗВОДСТВА</div>
+            <h1>Контроль качества</h1>
+            <p class="page-heading__subtitle">Сводные показатели поставок и надёжности компонентов.</p>
+          </div>
+          <div class="page-heading__actions">
+            {% if perms.quality.add_batch %}<button class="button button--secondary" id="exportBtn"><svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></svg>Экспорт отчёта</button>{% endif %}
+            {% if perms.quality.add_defect %}<button class="button button--primary" id="addDefect"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Зарегистрировать дефект</button>{% endif %}
+          </div>
+        </section>
+
+        <section class="kpi-grid" aria-label="Ключевые показатели">
+          <article class="kpi-card">
+            <div class="kpi-card__top"><span class="kpi-card__label">Поставщики</span><span class="kpi-card__icon"><svg viewBox="0 0 24 24"><path d="M3 20.5h18M5 20V8l7-4 7 4v12M9 20v-5h6v5"/></svg></span></div>
+            <div class="kpi-card__value">{{ kpis.suppliers_count }}</div>
+            <div class="kpi-card__foot"><span>Всего в базе данных</span></div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-card__top"><span class="kpi-card__label">Партии поставок</span><span class="kpi-card__icon"><svg viewBox="0 0 24 24"><path d="m12 3 8.5 4.5v9L12 21l-8.5-4.5v-9zM3.8 7.7 12 12l8.2-4.3M12 12v9"/></svg></span></div>
+            <div class="kpi-card__value">{{ kpis.batches_count }}</div>
+            <div class="kpi-card__foot"><span>Всего зарегистрировано</span></div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-card__top"><span class="kpi-card__label">Зарегистрировано дефектов</span><span class="kpi-card__icon"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3zM12 9v4.5M12 17h.01"/></svg></span></div>
+            <div class="kpi-card__value">{{ kpis.defects_count }}</div>
+            <div class="kpi-card__foot"><span>Записей в реестре</span></div>
+          </article>
+          <article class="kpi-card kpi-card--critical">
+            <div class="kpi-card__top"><span class="kpi-card__label">Средний процент брака</span><span class="kpi-card__icon kpi-card__icon--danger"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3zM12 9v4.5M12 17h.01"/></svg></span></div>
+            <div class="kpi-card__value">{{ kpis.defect_rate|floatformat:2 }}<small>%</small></div>
+            <div class="kpi-card__foot"><span>По всем партиям</span></div>
+          </article>
+        </section>
+
+        <section class="chart-grid" aria-label="Аналитика поставщиков и дефектов">
+          <article class="panel chart-panel">
+            <div class="panel__header">
+              <div><h2>Поставщики по уровню брака</h2><p>Топ-5 по доле дефектных компонентов</p></div>
+              <button class="more-button" aria-label="Дополнительные действия"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+            </div>
+            <div class="chart-legend"><span><i class="legend-dot legend-dot--blue"></i>Процент брака</span><span class="legend-note">За последние 30 дней</span></div>
+            <div class="chart-wrap chart-wrap--bar"><canvas id="supplierChart" aria-label="Столбчатая диаграмма брака поставщиков"></canvas></div>
+          </article>
+
+          <article class="panel chart-panel">
+            <div class="panel__header">
+              <div><h2>Структура дефектов</h2><p>Распределение по типам, всего {{ kpis.defects_count }}</p></div>
+              <button class="more-button" aria-label="Дополнительные действия"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+            </div>
+            <div class="donut-layout">
+              <div class="chart-wrap chart-wrap--donut"><canvas id="defectChart" aria-label="Круговая диаграмма структуры дефектов"></canvas><div class="donut-center"><strong>{{ kpis.defects_count }}</strong><span>дефектов</span></div></div>
+              <div class="donut-legend" id="defectLegend"></div>
+            </div>
+          </article>
+        </section>
+
+        <section class="panel trend-panel">
+          <div class="panel__header panel__header--trend">
+            <div><h2>Динамика брака</h2><p>Доля дефектных компонентов от общего объёма поставок</p></div>
+            <div class="segmented" role="group" aria-label="Период графика">
+              <button class="segmented__item" data-period="3">3 мес.</button>
+              <button class="segmented__item" data-period="6">6 мес.</button>
+              <button class="segmented__item segmented__item--active" data-period="12">12 мес.</button>
+            </div>
+          </div>
+          <div class="trend-summary"><strong>История поставок</strong><small>Показатель рассчитывается по данным партий в системе</small></div>
+          <div class="chart-wrap chart-wrap--line"><canvas id="trendChart" aria-label="Линейный график динамики брака"></canvas></div>
+        </section>
+
+        <section class="bottom-grid">
+          <article class="panel ml-panel">
+            <div class="panel__header">
+              <div><div class="panel-title-row"><span class="ml-symbol">ML</span><h2>Предиктивная аналитика</h2></div><p>Модель прогнозирования качества новых партий</p></div>
+              <span class="status-pill status-pill--success"><i></i>{% if ml_status.metrics_available %}Модель обучена{% elif ml_status.trained %}Требуется переобучение{% else %}Модель не обучена{% endif %}</span>
+            </div>
+            <div class="ml-panel__body">
+              <div class="ml-metric"><span>Accuracy</span><strong>{% if ml_status.accuracy_percent != None %}{{ ml_status.accuracy_percent|floatformat:1 }}{% else %}—{% endif %}<small>{% if ml_status.accuracy_percent != None %}%{% endif %}</small></strong><div class="metric-track"><i style="width:{% if ml_status.accuracy_percent != None %}{{ ml_status.accuracy_percent|floatformat:0 }}{% else %}0{% endif %}%"></i></div></div>
+              <div class="ml-metric"><span>ROC AUC</span><strong>{% if ml_status.auc != None %}{{ ml_status.auc|floatformat:3 }}{% else %}—{% endif %}</strong><div class="metric-track"><i style="width:{% if ml_status.auc_percent != None %}{{ ml_status.auc_percent|floatformat:0 }}{% else %}0{% endif %}%"></i></div></div>
+              <div class="ml-info"><span>Последнее обучение</span><b>{% if ml_status.trained and ml_status.trained_at_display %}{{ ml_status.trained_at_display }}{% elif ml_status.trained %}Требуется переобучение{% else %}Нет данных{% endif %}</b></div>
+              <div class="ml-info"><span>Обучающая выборка</span><b>{{ ml_status.samples|default:0 }} партий</b></div>
+            </div>
+            <button class="text-button" id="modelDetails">Подробнее о модели <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+          </article>
+
+          <article class="panel alerts-panel">
+            <div class="panel__header"><div><h2>Быстрые действия</h2><p>Основные операции системы</p></div></div>
+            <div class="alert-list">
+              {% if perms.quality.add_supplier %}<a class="alert-item" href="{% url 'quality:supplier-create' %}"><span class="alert-item__icon alert-item__icon--neutral">＋</span><span class="alert-item__content"><b>Добавить поставщика</b><small>Создать карточку нового контрагента</small></span><span class="row-arrow">→</span></a>{% endif %}
+              {% if perms.quality.add_batch %}<a class="alert-item" href="{% url 'quality:batch-create' %}"><span class="alert-item__icon alert-item__icon--warning">⬡</span><span class="alert-item__content"><b>Зарегистрировать партию</b><small>Внести новую поставку компонентов</small></span><span class="row-arrow">→</span></a>{% endif %}
+              {% if perms.quality.add_batch %}<a class="alert-item" href="{% url 'quality:import-csv' %}"><span class="alert-item__icon alert-item__icon--neutral">⇧</span><span class="alert-item__content"><b>Импортировать CSV</b><small>Загрузить несколько партий одновременно</small></span><span class="row-arrow">→</span></a>{% endif %}
+            </div>
+            <a class="panel-link" href="{% url 'quality:defect-list' %}">Открыть реестр дефектов <svg viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+          </article>
+        </section>
+
+        <footer class="footer"><span>© {% now "Y" %} QualityChain CNC</span><span>Данные из базы обновлены {% now "d.m.Y H:i" %}</span><span class="footer__env"><i></i>Производственный контур</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  {% if perms.quality.add_defect %}<div class="modal-backdrop" id="defectModal" aria-hidden="true">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal__header"><div><span class="eyebrow">НОВАЯ ЗАПИСЬ</span><h2 id="modalTitle">Регистрация дефекта</h2></div><button class="icon-button" id="closeModal" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <form id="defectForm" class="modal__form" method="post" action="{% url 'quality:defect-create-api' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label class="field"><span>Партия</span><select name="batch" required><option value="">Выберите партию</option>{% for batch in batches %}<option value="{{ batch.pk }}">Партия #{{ batch.pk }} — {{ batch.component.name }} / {{ batch.supplier.name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Тип дефекта</span><select name="defect_type" required><option value="">Выберите тип</option>{% for value,label in defect_types %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+        <fieldset class="field"><legend>Критичность</legend><div class="severity-options"><label><input type="radio" name="criticality" value="low" required><span class="severity severity--low">Низкая</span></label><label><input type="radio" name="criticality" value="medium"><span class="severity severity--medium">Средняя</span></label><label><input type="radio" name="criticality" value="high"><span class="severity severity--high">Высокая</span></label></div></fieldset>
+        <label class="field"><span>Описание</span><textarea name="description" rows="3" placeholder="Опишите обнаруженное отклонение..."></textarea></label>
+        <label class="field"><span>Фотография (необязательно)</span><input type="file" name="photo" accept="image/*"></label>
+        <div class="modal__actions"><button type="button" class="button button--secondary" id="cancelModal">Отмена</button><button type="submit" class="button button--primary">Сохранить дефект</button></div>
+      </form>
+    </section>
+  </div>{% endif %}
+
+  {{ chart_data|json_script:"chart-data" }}
+  <script src="{% static 'quality/app.js' %}?v=analytics-fix-3"></script>
+</body>
+</html>

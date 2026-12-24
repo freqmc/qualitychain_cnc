@@ -1,0 +1,11 @@
+{% extends "quality/base.html" %}
+{% block document_title %}Партии поставок{% endblock %}{% block breadcrumb %}Партии{% endblock %}{% block page_title %}Партии поставок{% endblock %}
+{% block page_subtitle %}Входящие компоненты, объёмы поставок и результаты контроля качества.{% endblock %}
+{% block page_actions %}{% if perms.quality.add_batch %}<a class="button button--primary" href="{% url 'quality:batch-create' %}"><span>＋</span> Добавить партию</a>{% endif %}{% endblock %}
+{% block content %}
+<section class="list-toolbar"><form class="search-form" method="get"><span class="search-icon">⌕</span><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Поставщик или компонент"><button class="button button--secondary">Найти</button>{% if request.GET.q %}<a class="clear-filter" href="{% url 'quality:batch-list' %}">Сбросить</a>{% endif %}</form><span class="results-count">Найдено: <b>{{ page_obj.paginator.count }}</b></span></section>
+<section class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>ПАРТИЯ</th><th>ПОСТАВЩИК</th><th>КОМПОНЕНТ</th><th>КОЛИЧЕСТВО</th><th>ДЕФЕКТЫ</th><th>ДАТА ПОСТАВКИ</th><th>ПРОГНОЗ</th></tr></thead><tbody>
+{% for b in batches %}<tr><td><b class="mono">#{{ b.pk }}</b></td><td>{{ b.supplier.name }}</td><td><b>{{ b.component.name }}</b><small class="cell-sub">{{ b.component.get_category_display|default:"Компонент" }}</small></td><td class="mono">{{ b.quantity|default:0 }}</td><td><span class="quality-badge {% if b.defect_rate >= 5 %}quality-badge--bad{% elif b.defect_rate > 0 %}quality-badge--warn{% else %}quality-badge--good{% endif %}">{{ b.defective_quantity|default:0 }} · {{ b.defect_rate|floatformat:2 }}%</span></td><td>{{ b.delivery_date|date:"d.m.Y" }}</td><td><a class="table-link" href="{% url 'quality:batch-prediction' b.pk %}">Оценить риск <span>→</span></a></td></tr>
+{% empty %}<tr><td colspan="7"><div class="empty-state"><span>⬡</span><b>Партии не найдены</b><p>Измените поисковый запрос или проверьте данные реестра.</p>{% if perms.quality.add_batch %}<a class="button button--primary" href="{% url 'quality:batch-create' %}">Добавить партию</a>{% endif %}</div></td></tr>{% endfor %}
+</tbody></table></div></section>{% include "quality/pagination.html" %}
+{% endblock %}

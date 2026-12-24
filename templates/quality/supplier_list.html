@@ -1,0 +1,12 @@
+{% extends "quality/base.html" %}
+{% block document_title %}Поставщики{% endblock %}{% block breadcrumb %}Поставщики{% endblock %}{% block page_title %}Поставщики{% endblock %}
+{% block page_subtitle %}Реестр контрагентов, стран происхождения и показателей надёжности.{% endblock %}
+{% block page_actions %}{% if perms.quality.add_supplier %}{% if perms.quality.add_supplier %}<a class="button button--primary" href="{% url 'quality:supplier-create' %}"><span>＋</span> Добавить поставщика</a>{% endif %}{% endif %}{% endblock %}
+{% block content %}
+<section class="list-toolbar"><form class="search-form" method="get"><span class="search-icon">⌕</span><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Название, страна или контакт"><button class="button button--secondary" type="submit">Найти</button>{% if request.GET.q %}<a class="clear-filter" href="{% url 'quality:supplier-list' %}">Сбросить</a>{% endif %}</form><span class="results-count">Найдено: <b>{{ page_obj.paginator.count }}</b></span></section>
+<section class="panel table-panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>ПОСТАВЩИК</th><th>СТРАНА</th><th>КОНТАКТ</th><th>РЕЙТИНГ КАЧЕСТВА</th><th></th></tr></thead><tbody>
+{% for s in suppliers %}<tr><td><div class="primary-cell"><span class="table-avatar">{{ s.name|slice:":1"|upper }}</span><span><b>{{ s.name }}</b><small>Поставщик #{{ s.pk }}</small></span></div></td><td>{{ s.country|default:"—" }}</td><td>{{ s.contact|default:"Не указан" }}</td><td><div class="rating-cell"><b>{{ s.rating|floatformat:1 }}%</b><span class="rating-track"><i style="width:{{ s.rating }}%"></i></span></div></td><td><span class="row-arrow">↗</span></td></tr>
+{% empty %}<tr><td colspan="5"><div class="empty-state"><span>▤</span><b>Поставщиков пока нет</b><p>Измените поисковый запрос или проверьте данные реестра.</p>{% if perms.quality.add_supplier %}<a class="button button--primary" href="{% url 'quality:supplier-create' %}">Добавить поставщика</a>{% endif %}</div></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% include "quality/pagination.html" %}
+{% endblock %}

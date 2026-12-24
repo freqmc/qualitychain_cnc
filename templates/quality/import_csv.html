@@ -1,0 +1,7 @@
+{% extends "quality/base.html" %}
+{% block document_title %}Импорт CSV{% endblock %}{% block breadcrumb %}Импорт данных{% endblock %}{% block page_title %}Импорт данных{% endblock %}
+{% block page_subtitle %}Загрузите файл с поставками, чтобы добавить партии в систему пакетно.{% endblock %}
+{% block content %}
+<div class="import-layout"><section class="panel import-panel"><div class="import-icon">⇧</div><h2>Загрузка CSV-файла</h2><p>Выберите подготовленный CSV-файл. Система проверит строки и сообщит о результатах импорта.</p><form method="post" enctype="multipart/form-data">{% csrf_token %}{% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div>{% endfor %}<button class="button button--primary" type="submit">Импортировать данные <span>→</span></button></form></section>
+<aside class="panel csv-guide"><div class="guide-kicker">ФОРМАТ ФАЙЛА</div><h3>Структура CSV</h3><p>Первая строка должна содержать названия столбцов в указанном порядке (порядок не важен, названия важны).</p><div class="code-sample">supplier,country,component,<br>category,quantity,delivery_date,<br>defective_quantity</div><ul><li><b>Дата:</b> YYYY-MM-DD</li><li><b>Количество:</b> целое число больше нуля</li><li><b>Дефектные единицы:</b> от 0 до общего количества</li><li><b>Кодировка:</b> UTF-8</li></ul></aside></div>
+{% endblock %}

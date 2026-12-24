@@ -1,0 +1,47 @@
+{% extends "quality/base.html" %}
+{% block document_title %}Добавление партии{% endblock %}
+{% block breadcrumb %}<a href="{% url 'quality:batch-list' %}">Партии</a><span class="breadcrumb-sep">/</span>Новая партия{% endblock %}
+{% block page_title %}Добавление партии{% endblock %}
+{% block page_subtitle %}Зарегистрируйте новую поставку компонентов и прикрепите документы контроля качества.{% endblock %}
+{% block page_actions %}<a class="button button--secondary" href="{% url 'quality:batch-list' %}">← К списку партий</a>{% endblock %}
+{% block content %}
+<div class="batch-create-layout">
+  <section class="panel batch-create-card">
+    <div class="batch-create-card__heading">
+      <span class="batch-create-icon">⬡</span>
+      <div><h2>Параметры поставки</h2><p>Поля со звёздочкой обязательны для заполнения.</p></div>
+    </div>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="batch-form-grid">
+        {% for field in form %}
+          <div class="form-field batch-form-field {% if field.errors %}form-field--error{% endif %} batch-form-field--{{ field.name }}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>
+            {{ field }}
+            {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="batch-create-note"><span>i</span><p>После сохранения партия появится в реестре. Процент брака на старте будет равен 0% и обновится после регистрации дефектов.</p></div>
+      <div class="form-actions batch-create-actions">
+        <a class="button button--secondary" href="{% url 'quality:batch-list' %}">Отмена</a>
+        <button class="button button--primary" type="submit">Сохранить партию <span>→</span></button>
+      </div>
+    </form>
+  </section>
+  <aside class="batch-create-aside">
+    <div class="panel batch-aside-card">
+      <span class="batch-aside-kicker">QUALITY CONTROL</span>
+      <h3>Перед регистрацией</h3>
+      <ul>
+        <li><span>01</span><div><b>Проверьте поставщика</b><small>Убедитесь, что компания уже есть в справочнике.</small></div></li>
+        <li><span>02</span><div><b>Уточните комплектующее</b><small>Выберите правильную категорию компонента.</small></div></li>
+        <li><span>03</span><div><b>Укажите фактический объём</b><small>Количество влияет на расчёт показателей качества.</small></div></li>
+      </ul>
+    </div>
+    <div class="batch-aside-foot"><span class="status-dot"></span>Данные сохраняются в реестр поставок</div>
+  </aside>
+</div>
+{% endblock %}
