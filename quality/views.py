@@ -178,7 +178,6 @@ def custom_500(request:HttpRequest)->HttpResponse:
 @require_POST
 @require_permissions("quality.add_defect")
 def create_defect_api(request:HttpRequest)->JsonResponse:
-    """Создаёт дефект из модального окна и пересчитывает качество партии."""
     form=DefectForm(request.POST,request.FILES)
     if not form.is_valid():
         return JsonResponse({"ok":False,"errors":form.errors.get_json_data()},status=400)
@@ -190,7 +189,6 @@ def create_defect_api(request:HttpRequest)->JsonResponse:
 @require_GET
 @require_permissions("quality.add_batch")
 def export_report_csv(request:HttpRequest)->HttpResponse:
-    """Выгружает партии и показатели качества в CSV."""
     response=HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"]='attachment; filename="qualitychain_report.csv"'
     response.write("\ufeff")

@@ -10,7 +10,6 @@ from django.db.models.functions import TruncMonth
 from quality.models import Batch, Defect, Supplier
 
 def get_kpis() -> dict[str,Any]:
-    """Возвращает KPI по поставщикам, партиям, объёму и браку."""
     x=Batch.objects.aggregate(batches=Count("id"),units=Sum("quantity"),bad=Sum("defective_quantity"),avg=Avg("defect_rate"))
     units=x["units"] or 0; bad=x["bad"] or 0
     return {"batches_count":x["batches"] or 0,"units_count":units,"defective_units":bad,
@@ -19,12 +18,10 @@ def get_kpis() -> dict[str,Any]:
             "suppliers_count":Supplier.objects.count(),"defects_count":Defect.objects.count()}
 
 def get_top_suppliers(limit:int=5)->list[dict[str,Any]]:
-    """Возвращает лучших поставщиков по рейтингу и объёму."""
     return list(Supplier.objects.annotate(batches_count=Count("batches"),units=Sum("batches__quantity"))
                 .order_by("-rating","-units").values("id","name","country","rating","batches_count","units")[:limit])
 
 def get_supplier_defect_rates(limit:int=5)->list[dict[str,Any]]:
-    """Возвращает поставщиков с наибольшей долей дефектных единиц."""
     rows=Supplier.objects.annotate(units=Sum("batches__quantity"),bad=Sum("batches__defective_quantity"))
     result=[]
     for row in rows:
@@ -45,7 +42,6 @@ DEFECT_TYPE_LABELS = {
 
 
 def get_defect_distribution() -> list[dict[str, Any]]:
-    """Возвращает распределение записей о дефектах с русскими названиями."""
     rows = Defect.objects.values("defect_type").annotate(total=Count("id")).order_by("-total")
     return [
         {
@@ -58,7 +54,6 @@ def get_defect_distribution() -> list[dict[str, Any]]:
 
 
 def get_monthly_dynamics(months: int = 12) -> list[dict[str, Any]]:
-    """Возвращает помесячные объёмы и взвешенную долю брака."""
     rows = list(
         Batch.objects.annotate(month=TruncMonth("delivery_date"))
         .values("month")
@@ -85,7 +80,6 @@ def _encode_plot(fig)->str:
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 def build_defect_chart()->str:
-    """Строит PNG-диаграмму распределения дефектов."""
     rows=get_defect_distribution(); fig,ax=plt.subplots(figsize=(8,4))
     if rows:
         ax.bar([r["defect_type"] for r in rows],[r["total"] for r in rows]); ax.tick_params(axis="x",rotation=25)
@@ -93,7 +87,6 @@ def build_defect_chart()->str:
     ax.set_title("Распределение дефектов"); return _encode_plot(fig)
 
 def build_monthly_chart()->str:
-    """Строит PNG-график дефектных единиц по месяцам."""
     rows=get_monthly_dynamics(); fig,ax=plt.subplots(figsize=(8,4))
     if rows:
         ax.plot([r["month"].strftime("%m.%Y") for r in rows],[r["defective"] or 0 for r in rows],marker="o")
@@ -102,7 +95,6 @@ def build_monthly_chart()->str:
     ax.set_title("Динамика брака"); return _encode_plot(fig)
 
 def get_chart_payloads() -> dict[str, Any]:
-    """Формирует согласованные данные для всех графиков dashboard."""
     defects = get_defect_distribution()
     monthly = get_monthly_dynamics()
     suppliers = get_supplier_defect_rates()

@@ -7,11 +7,6 @@ REQUIRED={"supplier","country","component","category","quantity","delivery_date"
 CATEGORIES={x[0] for x in Component.Category.choices}
 
 def import_batches_csv(file_obj)->dict[str,Any]:
-    """Импортирует CSV партий; некорректные строки возвращает с номерами строк.
-
-    Формат даты YYYY-MM-DD. Неверные строки пропускаются, остальные сохраняются
-    атомарно. Номера строк соответствуют физическим строкам CSV с заголовком.
-    """
     errors=[]
     try: df=pd.read_csv(file_obj,dtype=str,keep_default_na=False,encoding="utf-8-sig")
     except Exception as exc: return {"created":0,"errors":[{"row":0,"error":f"Не удалось прочитать CSV: {exc}"}]}

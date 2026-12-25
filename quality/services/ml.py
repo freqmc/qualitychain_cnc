@@ -19,7 +19,6 @@ logger=logging.getLogger(__name__)
 FEATURES=["supplier_history_rate","component_category","quantity"]
 
 def _make_dataset()->pd.DataFrame:
-    """Формирует признаки партий и целевую метку наличия брака."""
     rows=[]
     for b in Batch.objects.select_related("supplier","component").all():
         h=Batch.objects.filter(supplier_id=b.supplier_id,delivery_date__lt=b.delivery_date).aggregate(t=Sum("quantity"),d=Sum("defective_quantity"))
@@ -29,7 +28,6 @@ def _make_dataset()->pd.DataFrame:
     return pd.DataFrame(rows)
 
 def train_model()->dict[str,Any]:
-    """Обучает RandomForest и сохраняет pipeline; при малом датасете деградирует без исключения."""
     try:
         df=_make_dataset(); min_rows=int(getattr(settings,"ML_MIN_ROWS",30))
         path = Path(settings.ML_MODEL_PATH)
@@ -104,7 +102,6 @@ def get_model_status() -> dict[str, Any]:
 
 
 def predict_defect_probability(batch_instance:Batch)->dict[str,Any]:
-    """Предсказывает вероятность партии с браком и категорию риска."""
     path=Path(settings.ML_MODEL_PATH)
     if not path.exists(): return {"available":False,"probability":None,"risk":"Недоступен","message":"Модель ещё не обучена."}
     try:

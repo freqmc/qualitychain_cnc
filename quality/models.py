@@ -5,7 +5,6 @@ from django.db.models import Sum
 from django.utils import timezone
 
 class Supplier(models.Model):
-    """Поставщик компонентов и его агрегированный рейтинг качества."""
     name=models.CharField("Название",max_length=200,unique=True)
     country=models.CharField("Страна",max_length=100)
     contact=models.CharField("Контакт",max_length=255,blank=True)
